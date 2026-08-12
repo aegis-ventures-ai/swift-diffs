@@ -1,0 +1,17 @@
+name: Swift package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  package:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the package
+        run: |
+          swift package dump-package > /tmp/swift-diffs-package.json
+          swift test --parallel -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors
+          swift build -c release -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors

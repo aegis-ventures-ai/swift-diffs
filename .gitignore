@@ -1,0 +1,12 @@
+.build/
+.swiftpm/
+.DS_Store
+DerivedData/
+ValidationArtifacts/
+*.xcuserstate
+xcuserdata/
+*.xctestplan
+*.xcresult
+
+# XcodeGen's generated project is tracked; only user-local state is ignored.
+Examples/SwiftDiffsExample/SwiftDiffsExample.xcodeproj/xcuserdata/
