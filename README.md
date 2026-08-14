@@ -11,11 +11,6 @@ wrapper.
 
 The package requires Swift tools 6.2 and uses Swift 6 language mode.
 
-The library is validated for source and SDK compatibility with the recorded
-Xcode 27 beta on macOS 27. That is a beta compatibility result, not a final
-macOS 27 or release-performance claim. [Performance documentation](docs/PERFORMANCE.md)
-remains authoritative for numeric budgets and baseline hardware.
-
 ## Installation
 
 Add Swift Diffs to the dependencies in your package manifest:
@@ -123,12 +118,6 @@ The host-unit tests cover native text storage, semantic row ranges, split
 placeholders, and actual pasteboard output. The checked-in logic fixtures cover
 patch metadata, quoted paths, `/dev/null`, binary degradation, malformed
 patches, Unicode, final-newline markers, and deterministic old/new oracles.
-
-The complete release runbook also requires macOS UI journeys, visual and
-assistive-technology review, sanitizer runs, executable dependency inspection,
-macOS 26 validation, the current macOS 27 compatibility pass, and a checked-in
-physical-Mac performance baseline. Those claims are reported separately and are
-not inferred from a passing build.
 
 ## License
 
