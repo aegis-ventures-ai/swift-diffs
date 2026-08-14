@@ -1,0 +1,13 @@
+diff --git a/README.md b/README.md
+similarity index 90%
+rename from README.md
+rename to GUIDE.md
+--- a/README.md
++++ b/GUIDE.md
+@@ -1 +1 @@
+-old guide
++new guide
+diff --git a/empty.txt b/empty.txt
+index e69de29..e69de29 100644
+--- a/empty.txt
++++ b/empty.txt

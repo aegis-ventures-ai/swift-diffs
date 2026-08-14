@@ -3,8 +3,9 @@ import SwiftUI
 @main
 struct SwiftDiffsExampleMacOSApp: App {
   var body: some Scene {
-    WindowGroup {
+    WindowGroup("Swift Diffs example") {
       BootstrapContent(validation: .current)
     }
+    .windowStyle(.hiddenTitleBar)
   }
 }

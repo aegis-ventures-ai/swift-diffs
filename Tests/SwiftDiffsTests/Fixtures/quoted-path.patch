@@ -1,0 +1,6 @@
+diff --git "a/folder/old file.swift" "b/folder/new file.swift"
+--- "a/folder/old file.swift"	2026-08-12 10:00:00
++++ "b/folder/new file.swift"	2026-08-12 10:00:01
+@@ -1 +1 @@
+-let old = "a\tb"
++let new = "a\tb"

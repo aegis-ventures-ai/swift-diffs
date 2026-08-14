@@ -3,7 +3,7 @@ import XCTest
 @testable import SwiftDiffs
 
 final class SwiftDiffsBootstrapTests: XCTestCase {
-  func testPackageTargetIsAvailableToTests() {
-    XCTAssertTrue(SwiftDiffsBootstrap.isConfigured)
+  func testPackageTargetExposesPublicSurface() {
+    XCTAssertEqual(DiffLanguage.plainText.rawValue, "plainText")
   }
 }

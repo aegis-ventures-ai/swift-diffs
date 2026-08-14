@@ -1,0 +1,11 @@
+{
+  "files": 1,
+  "oldPath": "Sources/Example.swift",
+  "newPath": "Sources/Example.swift",
+  "hunks": 1,
+  "rows": [
+    { "kind": "context", "oldLine": 1, "newLine": 1, "text": "import Foundation" },
+    { "kind": "deletion", "oldLine": 2, "newLine": null, "text": "let value = 1" },
+    { "kind": "addition", "oldLine": null, "newLine": 2, "text": "let value = 2" }
+  ]
+}

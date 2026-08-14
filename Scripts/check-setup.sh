@@ -19,16 +19,22 @@ command -v swiftlint >/dev/null
 xcrun --find swift-format >/dev/null
 test -d "$project_path"
 
+rg -q 'ENABLE_MAIN_THREAD_CHECKER = YES;' \
+  "$root_dir/Examples/SwiftDiffsExample/SwiftDiffsExample.xcodeproj/project.pbxproj"
+
 swift package dump-package > "$artifact_dir/package.json"
 swift package show-dependencies --format json > "$artifact_dir/dependencies.json"
+LLVM_PROFILE_FILE="$artifact_dir/swift-diffs-%p.profraw" \
 swift test \
   --parallel \
+  --enable-code-coverage \
   -Xswiftc -strict-concurrency=complete \
   -Xswiftc -warnings-as-errors
 swift build \
   -c release \
   -Xswiftc -strict-concurrency=complete \
   -Xswiftc -warnings-as-errors
+"$script_dir/check-readme-sample.sh" "$artifact_dir/readme"
 
 xcrun swift-format lint \
   --configuration .swift-format \
@@ -37,26 +43,7 @@ xcrun swift-format lint \
 swiftlint lint --strict
 
 "$script_dir/check-native-only.sh"
-
-xcodebuild \
-  -quiet \
-  -project "$project_path" \
-  -scheme SwiftDiffsExample-iOS \
-  -configuration Debug \
-  -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath "$artifact_dir/ios" \
-  CODE_SIGNING_ALLOWED=NO \
-  build
-
-xcodebuild \
-  -quiet \
-  -project "$project_path" \
-  -scheme SwiftDiffsExample-iOS \
-  -configuration Debug \
-  -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath "$artifact_dir/ios-tests" \
-  CODE_SIGNING_ALLOWED=NO \
-  build-for-testing
+bash "$script_dir/check-appkit-lifetime.sh" "$artifact_dir/appkit-lifetime"
 
 xcodebuild \
   -quiet \
@@ -65,7 +52,11 @@ xcodebuild \
   -configuration Debug \
   -destination 'platform=macOS' \
   -derivedDataPath "$artifact_dir/macos" \
-  CODE_SIGNING_ALLOWED=NO \
+  SWIFT_STRICT_CONCURRENCY=complete \
+  SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+  CODE_SIGNING_ALLOWED=YES \
+  CODE_SIGNING_REQUIRED=NO \
+  CODE_SIGN_IDENTITY=- \
   build
 
 xcodebuild \
@@ -75,7 +66,20 @@ xcodebuild \
   -configuration Debug \
   -destination 'platform=macOS' \
   -derivedDataPath "$artifact_dir/macos-tests" \
-  CODE_SIGNING_ALLOWED=NO \
+  SWIFT_STRICT_CONCURRENCY=complete \
+  SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+  CODE_SIGNING_ALLOWED=YES \
+  CODE_SIGNING_REQUIRED=NO \
+  CODE_SIGN_IDENTITY=- \
+  AD_HOC_CODE_SIGNING_ALLOWED=YES \
   build-for-testing
+
+bash "$script_dir/check-test-runners.sh" \
+  "$artifact_dir/macos-tests/Build/Products/Debug/SwiftDiffsExample-macOSUITests-Runner.app" \
+  "$artifact_dir/test-runners-signing.txt"
+
+bash "$script_dir/check-binaries-native-only.sh" \
+  "$artifact_dir/macos/Build/Products/Debug/SwiftDiffsExample-macOS.app/Contents/MacOS/SwiftDiffsExample-macOS" \
+  "$artifact_dir/linkage.txt"
 
 echo "Setup checks passed; artifacts: $artifact_dir"

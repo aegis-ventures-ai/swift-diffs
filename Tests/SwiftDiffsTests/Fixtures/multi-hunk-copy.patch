@@ -1,0 +1,15 @@
+diff --git a/Original.swift b/Copy.swift
+old mode 100644
+new mode 100755
+similarity index 80%
+copy from Original.swift
+copy to Copy.swift
+--- a/Original.swift
++++ b/Copy.swift
+@@ -1 +1 @@ first function
+-let first = "old"
++let first = "new"
+@@ -10,2 +10,2 @@ second function
+ let stable = true
+-let second = "old"
++let second = "new"

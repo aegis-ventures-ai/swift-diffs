@@ -1,0 +1,6 @@
+--- a/Example.txt
++++ b/Example.txt
+@@ -1,2 +1,2 @@
+ let accent = "é"
+-family 👩‍💻
++family 🧑‍💻

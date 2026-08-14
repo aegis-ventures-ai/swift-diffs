@@ -6,9 +6,9 @@ Release: 1.0
 
 ## 1. Purpose
 
-Swift Diffs is a Swift Package for displaying read-only code diffs in iOS and macOS SwiftUI applications. A host application supplies either a unified patch or two versions of one file. The package parses or computes the diff, highlights it, and presents it with native scrolling, selection, copying, and accessibility behavior.
+Swift Diffs is a macOS-only Swift Package for displaying read-only code diffs in macOS SwiftUI applications. A host application supplies either a unified patch or two versions of one file. The package parses or computes the diff, highlights it, and presents it with native scrolling, selection, copying, and accessibility behavior.
 
-The public API is SwiftUI-first. The rendering implementation may bridge to UIKit and AppKit where their text systems provide behavior that SwiftUI does not expose directly. The complete rendering path must use Apple UI and text frameworks. The package must not link WebKit, embed HTML, or evaluate source text.
+The public API is SwiftUI-first. The rendering implementation bridges to AppKit where TextKit 2 provides behavior that SwiftUI does not expose directly. The complete rendering path must use Foundation, SwiftUI, AppKit, and TextKit 2. The package must not contain UIKit code, link WebKit, embed HTML, or evaluate source text.
 
 This document uses MUST, SHOULD, and MAY as requirement levels.
 
@@ -27,7 +27,7 @@ Version 1.0 MUST provide:
 - native text selection and copying without line-number or diff-marker contamination;
 - VoiceOver, keyboard, pointer, Dynamic Type, Increase Contrast, and Reduce Motion support where applicable;
 - asynchronous preparation, viewport-based layout, and bounded in-memory caches;
-- one example application with iOS and macOS targets; and
+- one macOS example application; and
 - API documentation and fixture-backed tests.
 
 Version 1.0 does not include editing, comments, review state, patch application, conflict resolution, HTML output, or a public plug-in API. Soft line wrapping is also excluded from 1.0. Long lines scroll horizontally; this keeps source lines aligned, makes line numbers unambiguous, and avoids split-view height synchronization problems.
@@ -36,15 +36,15 @@ Version 1.0 does not include editing, comments, review state, patch application,
 
 ### 3.1 Package and dependencies
 
-The repository will contain one Swift Package named `SwiftDiffs` and one library product with the same name. The 1.0 library target MUST have no third-party runtime dependencies. Parsers, diff algorithms, tokenizers, caching, and rendering adapters will be implemented in Swift on top of Foundation, SwiftUI, UIKit, AppKit, and TextKit 2.
+The repository contains one Swift Package named `SwiftDiffs` and one library product with the same name. The 1.0 library target MUST have no third-party runtime dependencies. Parsers, diff algorithms, tokenizers, caching, and rendering adapters are implemented in Swift on top of Foundation, SwiftUI, AppKit, and TextKit 2.
 
 Example applications and development tools may depend on Apple test and profiling tools, but those dependencies must not become transitive package dependencies.
 
-The Swift tools version, Swift language mode, and minimum iOS and macOS versions are intentionally not fixed here. The rendering prototype in section 16 must set them from measured compatibility and performance evidence. They must be recorded in `Package.swift`, the README, and the performance baseline before feature implementation proceeds.
+The package uses Swift tools 6.2, Swift 6 language mode, and a macOS 26.0 deployment target. PackageDescription 6.2 is required to express `.macOS(.v26)`. These values must agree across `Package.swift`, the example project, README, and `PERFORMANCE.md`. Compatibility with macOS 27 is a separate required gate: while macOS 27 is in beta, validate with the latest recorded Xcode 27 beta; after general availability, rerun with the public SDK and runtime.
 
 ### 3.2 Rendering architecture
 
-`DiffView` is a SwiftUI view. Internally, it hosts a non-editable `UITextView` on iOS and `NSTextView` on macOS through representable adapters. Both adapters MUST use TextKit 2 and its viewport layout controller.
+`DiffView` is a SwiftUI view. Internally, it hosts a non-editable `NSTextView` through an AppKit representable adapter. The adapter MUST use TextKit 2 and its viewport layout controller.
 
 Each pane is one logical text document rather than one SwiftUI view per source line. TextKit therefore owns selection across lines and lays out only the visible text fragments. Custom layout fragments and row metadata provide gutters, line backgrounds, inline backgrounds, hunk separators, and fold controls without inserting visual line numbers or diff markers into copied source text.
 
@@ -59,7 +59,7 @@ The implementation is split into four layers:
 3. Presentation derives the currently expanded row sequence and the unified or split render documents.
 4. Rendering displays those documents and requests syntax tokens for the visible range.
 
-Layers 1 through 3 produce value types with no UIKit, AppKit, or SwiftUI values. They must be `Sendable` and testable without a view hierarchy. Platform colors, fonts, text storage, and layout fragments belong only to layer 4.
+Layers 1 through 3 produce value types with no AppKit or SwiftUI values. They must be `Sendable` and testable without a view hierarchy. AppKit colors, fonts, text storage, and layout fragments belong only to layer 4.
 
 ## 4. Public API
 
@@ -279,7 +279,7 @@ The tokenizer protocol stays internal in 1.0. A public plug-in API would freeze 
 
 ## 11. Presentation and folding
 
-`.automatic` chooses unified layout in a compact horizontal size class and side-by-side layout in a regular horizontal size class and on macOS. A host can force either layout. A size-class change preserves the nearest visible row and any selection that maps to code on both representations.
+`.automatic` chooses side-by-side layout on macOS. A host can force unified or side-by-side layout. A layout change preserves the nearest visible row and any selection that maps to code on both representations.
 
 The default collapsible policy leaves the configured leading and trailing context visible around each changed region. An unchanged run is folded only when the hidden portion is at least `minimumHiddenLines`. The fold row reports the number of hidden lines and exposes `Expand`, `Expand 20 lines`, and `Collapse` actions when those actions apply.
 
@@ -297,7 +297,7 @@ In side-by-side layout:
 
 Preparation produces a `RenderDocument` for each visible pane. It contains one plain backing string and a sorted row table mapping every logical row to its character range, source numbers, visual role, inline spans, and copy role.
 
-The UIKit and AppKit adapters are thin variants over a shared coordinator. They are responsible for:
+The AppKit adapter is responsible for:
 
 - constructing a TextKit 2 text stack;
 - applying a monospaced system font scaled with Dynamic Type;
@@ -325,8 +325,8 @@ File headers, hunk headers, metadata, messages, and fold rows are interactive or
 
 Required interactions are:
 
-- touch or pointer text selection and the system copy menu;
-- Command-C on iPad hardware keyboards and macOS;
+- pointer text selection and the system copy menu;
+- Command-C and standard macOS keyboard behavior;
 - keyboard and pointer activation of fold controls;
 - native vertical and horizontal scrolling, including trackpad momentum;
 - scroll-position preservation across appearance, layout, and folding changes; and
@@ -342,10 +342,10 @@ Each source row MUST expose its change role, available old and new line numbers,
 
 The implementation MUST verify:
 
-- VoiceOver traversal and fold activation on iOS and macOS;
-- full keyboard operation on macOS and iPad;
+- VoiceOver traversal and fold activation on macOS;
+- full keyboard operation on macOS;
 - legible layouts at all supported Dynamic Type sizes;
-- automatic fallback to unified layout at compact widths unless side-by-side was explicitly requested;
+- correct unified and side-by-side behavior as the host window resizes;
 - system focus rings and selection colors;
 - Increase Contrast and Differentiate Without Color behavior; and
 - no essential animation when Reduce Motion is enabled.
@@ -358,20 +358,20 @@ The view model is `@MainActor`. Parsing, diff generation, replacement pairing, i
 
 Each load has a monotonically increasing revision. Replacing input cancels the previous task. Results are published only if their revision is still current. Cancellation checks occur between files, hunks, unmatched diff regions, replacement groups, and tokenizer lines.
 
-The implementation MUST compile with strict concurrency checks enabled for the selected Swift language mode. Crossing actor boundaries with UIKit, AppKit, mutable Foundation text objects, or unchecked `Sendable` wrappers is prohibited. Workers return immutable Swift values; the main actor creates and mutates platform text storage.
+The implementation MUST compile with strict concurrency checks enabled for the selected Swift language mode. Crossing actor boundaries with AppKit, mutable Foundation text objects, or unchecked `Sendable` wrappers is prohibited. Workers return immutable Swift values; the main actor creates and mutates platform text storage.
 
 There are two bounded memory caches:
 
 - a prepared-document cache keyed by an internal input digest and preparation version; and
 - a syntax-token cache keyed by language, line digest, and tokenizer version.
 
-Cache cost is measured in source UTF-8 bytes plus range storage, not entry count alone. The default ceilings are set by the rendering prototype. iOS memory warnings clear all non-visible entries. macOS clears least-recently-used entries at its ceiling. There is no disk cache, network request, telemetry, or persistence in 1.0.
+Cache cost is measured in source UTF-8 bytes plus range storage, not entry count alone. macOS evicts least-recently-used entries at the recorded ceilings. There is no disk cache, network request, telemetry, or persistence in 1.0.
 
 Text-storage commits and attribute application happen on the main actor because the platform text views require it. They must be batched and measured separately from background preparation. No claim that work is "off main" may include those commits.
 
 ## 16. Rendering prototype and performance contract
 
-Implementation starts with a disposable but testable vertical slice using the intended TextKit 2 architecture on both platforms. It must demonstrate:
+Implementation starts with a disposable but testable vertical slice using the intended AppKit TextKit 2 architecture. It must demonstrate:
 
 - a document large enough to expose eager-layout failures;
 - custom gutters and added/removed backgrounds;
@@ -382,9 +382,9 @@ Implementation starts with a disposable but testable vertical slice using the in
 - Dynamic Type and light/dark switching; and
 - cancellation while a new document replaces one still preparing.
 
-The prototype is complete only after it runs on the oldest candidate iPhone and Mac hardware available for support testing. Its report must set:
+The prototype is complete only after it runs on the oldest supported Mac hardware. Its report must set:
 
-- minimum iOS and macOS versions;
+- the macOS 26 deployment floor and macOS 27 compatibility evidence;
 - Swift tools and language versions;
 - canonical large single-file and multi-file fixtures;
 - time-to-first-visible-diff budget;
@@ -434,7 +434,7 @@ Golden fixtures may record semantic rows and token kinds. They must not serializ
 
 ### 18.2 Platform integration tests
 
-UIKit and AppKit test hosts MUST verify text-storage ranges, gutter number placement, split-pane row synchronization, native selection, filtered copy output, fold hit testing, theme changes without retokenization, and viewport-driven highlighting requests.
+The AppKit test host MUST verify text-storage ranges, gutter number placement, split-pane row synchronization, native selection, filtered copy output, fold hit testing, theme changes without retokenization, and viewport-driven highlighting requests.
 
 ### 18.3 Example application UI tests
 
@@ -448,15 +448,15 @@ The example application includes a fixture picker and controls for layout, appea
 6. Cancel a large load by selecting another fixture.
 7. Traverse file, hunk, source, and fold elements with accessibility enabled.
 
-The iOS journey runs at an iPhone compact width and an iPad regular width. The macOS journey covers keyboard selection, Command-C, pointer folding, and window resizing.
+The macOS journey covers keyboard selection, Command-C, pointer folding, window resizing, and both unified and side-by-side layouts.
 
 ### 18.4 Release checks
 
 A release candidate must pass:
 
 - `swift test` for platform-independent logic;
-- iOS and macOS host-unit tests;
-- iOS and macOS example UI tests;
+- macOS AppKit host-unit tests;
+- macOS example UI tests;
 - strict-concurrency compilation;
 - documentation build with no public-symbol warnings;
 - the recorded performance suite on supported baseline hardware; and
@@ -476,18 +476,15 @@ Sources/
     Presentation/
     Rendering/
       Shared/
-      UIKit/
       AppKit/
 Tests/
   SwiftDiffsTests/
     Fixtures/
-  SwiftDiffsUIKitTests/
   SwiftDiffsAppKitTests/
 Examples/
   SwiftDiffsExample/
     SwiftDiffsExample.xcodeproj
     Shared/
-    iOS/
     macOS/
 Benchmarks/
   Fixtures/
@@ -507,9 +504,9 @@ Files may be grouped differently when Swift Package target rules require it, but
 4. Implement line diffing, reconstruction tests, replacement pairing, and inline ranges.
 5. Implement language detection, semantic tokenizers, and the token cache.
 6. Implement folding and unified `RenderDocument` generation.
-7. Complete the UIKit renderer, then the AppKit renderer against the same render contract.
+7. Complete the AppKit renderer against the render contract.
 8. Add side-by-side synchronization, selection filtering, copying, and accessibility.
-9. Build the iOS and macOS example targets and their UI journeys.
+9. Build the macOS example target and its UI journeys.
 10. Run performance, accessibility, documentation, and no-WebKit release gates.
 
 Each step must leave its lower layer independently testable. Platform renderer work must not be used to hide parser or model defects.
@@ -522,7 +519,7 @@ Acceptance additionally requires:
 
 - correct hunk structure, line numbering, row roles, inline ranges, and copy output for all checked-in fixtures;
 - equivalent source content and fold behavior in unified and side-by-side layouts;
-- successful selection, copying, accessibility, theme, and Dynamic Type journeys on iOS and macOS;
+- successful macOS selection, copying, accessibility, theme, text-size, keyboard, and pointer journeys;
 - no editing or source mutation path;
 - no WebKit, HTML, JavaScript, or browser-rendering dependency;
 - cancellation of obsolete work and no expensive preparation on the main actor; and
@@ -532,5 +529,5 @@ Acceptance additionally requires:
 
 - [SwiftUI `textSelection(_:)`](https://developer.apple.com/documentation/swiftui/view/textselection(_:)) documents platform-appropriate selection behavior.
 - [SwiftUI `LazyVStack`](https://developer.apple.com/documentation/swiftui/lazyvstack) is available for ordinary lazy SwiftUI content, but the renderer uses TextKit so selection and viewport layout share one text document.
-- [TextKit 2 interaction](https://developer.apple.com/documentation/uikit/using-textkit-2-to-interact-with-text) describes the text-layout stack used by the platform adapters.
+- [TextKit](https://developer.apple.com/documentation/appkit/textkit) documents the native macOS text system used by the renderer.
 - [`NSTextViewportLayoutController`](https://developer.apple.com/documentation/appkit/nstextviewportlayoutcontroller) provides the viewport layout boundary used to avoid eager document layout.

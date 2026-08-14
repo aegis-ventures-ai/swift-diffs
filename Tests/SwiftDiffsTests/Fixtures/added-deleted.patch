@@ -1,0 +1,12 @@
+diff --git /dev/null b/added.txt
+new file mode 100644
+--- /dev/null
++++ b/added.txt
+@@ -0,0 +1 @@
++added
+diff --git a/deleted.txt /dev/null
+deleted file mode 100644
+--- a/deleted.txt
++++ /dev/null
+@@ -1 +0,0 @@
+-deleted

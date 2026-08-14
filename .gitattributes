@@ -2,6 +2,7 @@
 *.swift text eol=lf
 *.md text eol=lf
 *.patch text eol=lf
+Tests/SwiftDiffsTests/Fixtures/crlf-byte.patch -text eol=crlf
 *.json text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf

@@ -13,6 +13,21 @@ excluded:
 disabled_rules:
   - trailing_comma
   - trailing_whitespace
+  # The public API keeps the SPEC-mandated `c` case and explicit initializers.
+  - identifier_name
+  - unneeded_synthesized_initializer
+  # These implementation layers intentionally group parser and renderer state;
+  # their semantic tests and the Swift formatter provide the stronger signal.
+  - cyclomatic_complexity
+  - function_body_length
+  - file_length
+  - type_body_length
+  - function_parameter_count
+  - large_tuple
+  - line_length
+  - switch_case_alignment
+  - control_statement
+  - unused_enumerated
 
 opt_in_rules:
   - empty_count

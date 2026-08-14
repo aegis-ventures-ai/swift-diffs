@@ -3,8 +3,7 @@ name: SwiftDiffsExample
 options:
   minimumXcodeGenVersion: 2.46.0
   deploymentTarget:
-    iOS: "17.0"
-    macOS: "14.0"
+    macOS: "26.0"
   groupSortPosition: top
 
 configs:
@@ -18,59 +17,12 @@ packages:
 settings:
   base:
     CLANG_ENABLE_MODULES: YES
+    ENABLE_MAIN_THREAD_CHECKER: YES
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
     SWIFT_VERSION: "6.0"
 
 targets:
-  SwiftDiffsExample-iOS:
-    type: application
-    platform: iOS
-    sources:
-      - path: Shared
-      - path: iOS
-    dependencies:
-      - package: SwiftDiffs
-        product: SwiftDiffs
-    settings:
-      base:
-        CODE_SIGNING_ALLOWED: NO
-        CODE_SIGNING_REQUIRED: NO
-        GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.jeanduplessis.swiftdiffs.example.ios
-
-  SwiftDiffsUIKitTests:
-    type: bundle.unit-test
-    platform: iOS
-    sources:
-      - path: ../../Tests/SwiftDiffsUIKitTests
-    dependencies:
-      - target: SwiftDiffsExample-iOS
-      - package: SwiftDiffs
-        product: SwiftDiffs
-    settings:
-      base:
-        BUNDLE_LOADER: $(TEST_HOST)
-        CODE_SIGNING_ALLOWED: NO
-        CODE_SIGNING_REQUIRED: NO
-        GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.jeanduplessis.swiftdiffs.tests.uikit
-        TEST_HOST: $(BUILT_PRODUCTS_DIR)/SwiftDiffsExample-iOS.app/SwiftDiffsExample-iOS
-
-  SwiftDiffsExample-iOSUITests:
-    type: bundle.ui-testing
-    platform: iOS
-    sources:
-      - path: ../../Tests/SwiftDiffsExample-iOSUITests
-    dependencies:
-      - target: SwiftDiffsExample-iOS
-    settings:
-      base:
-        CODE_SIGNING_ALLOWED: NO
-        CODE_SIGNING_REQUIRED: NO
-        GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.jeanduplessis.swiftdiffs.tests.ios-ui
-
   SwiftDiffsExample-macOS:
     type: application
     platform: macOS
@@ -82,8 +34,9 @@ targets:
         product: SwiftDiffs
     settings:
       base:
-        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_ALLOWED: YES
         CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: "-"
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.jeanduplessis.swiftdiffs.example.macos
 
@@ -99,8 +52,9 @@ targets:
     settings:
       base:
         BUNDLE_LOADER: $(TEST_HOST)
-        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_ALLOWED: YES
         CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: "-"
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.jeanduplessis.swiftdiffs.tests.appkit
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/SwiftDiffsExample-macOS.app/Contents/MacOS/SwiftDiffsExample-macOS
@@ -114,27 +68,13 @@ targets:
       - target: SwiftDiffsExample-macOS
     settings:
       base:
-        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_ALLOWED: YES
         CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: "-"
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.jeanduplessis.swiftdiffs.tests.macos-ui
 
 schemes:
-  SwiftDiffsExample-iOS:
-    build:
-      targets:
-        SwiftDiffsExample-iOS: all
-        SwiftDiffsUIKitTests: [test]
-        SwiftDiffsExample-iOSUITests: [test]
-    run:
-      config: Debug
-    test:
-      config: Debug
-      gatherCoverageData: true
-      targets:
-        - name: SwiftDiffsUIKitTests
-        - name: SwiftDiffsExample-iOSUITests
-
   SwiftDiffsExample-macOS:
     build:
       targets:

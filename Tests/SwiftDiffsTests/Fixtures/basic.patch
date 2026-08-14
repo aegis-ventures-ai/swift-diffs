@@ -1,0 +1,8 @@
+diff --git a/Sources/Example.swift b/Sources/Example.swift
+index 1111111..2222222 100644
+--- a/Sources/Example.swift
++++ b/Sources/Example.swift
+@@ -1,2 +1,2 @@ func value()
+ import Foundation
+-let value = 1
++let value = 2

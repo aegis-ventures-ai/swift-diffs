@@ -1,72 +1,111 @@
 # Swift Diffs
 
-Swift Diffs is a planned native Swift package for rendering read-only code
-diffs in SwiftUI applications on iOS and macOS. The repository is currently at
-the setup stage: the package, example hosts, validation targets, and developer
-tools are wired up, but the diff product itself is intentionally not
-implemented.
+Swift Diffs is a native macOS Swift package for read-only code diffs in SwiftUI
+applications on macOS 26 or newer. It accepts a unified/Git patch or two
+versions of one file, prepares the result asynchronously, and renders it
+through a TextKit 2-backed AppKit view.
 
-## Authority
+The package requires Swift tools 6.2 and uses Swift 6 language mode.
 
-- [`GOAL.md`](GOAL.md) defines the product outcome and release boundary.
-- [`SPEC.md`](SPEC.md) defines the planned API, architecture, and delivery sequence.
-- [`VALIDATION.md`](VALIDATION.md) defines the evidence required for each validation scope.
-- [`PERFORMANCE.md`](PERFORMANCE.md) will become authoritative after the rendering prototype establishes measured budgets.
+The library is validated for source and SDK compatibility with the recorded
+Xcode 27 beta on macOS 27. That is a beta compatibility result, not a final
+macOS 27 or release-performance claim. `PERFORMANCE.md` remains authoritative
+for numeric budgets and baseline hardware.
 
-## Bootstrap baseline
+## Quick start
 
-The initial toolchain is Swift tools 6.0 with Swift language mode 6. The
-package and example hosts currently use iOS 17 and macOS 14 as provisional
-deployment floors so the TextKit 2 prototype can be built. These are setup
-defaults, not release claims; the rendering prototype must confirm or change
-them and record the evidence in `PERFORMANCE.md` before feature implementation
-proceeds.
+```swift
+import SwiftDiffs
+import SwiftUI
 
-The `SwiftDiffs` library has no package dependencies. The example project is
-generated with [XcodeGen](https://github.com/yonaskolb/XcodeGen), and SwiftLint
-plus the toolchain's `swift-format` provide local source checks.
-
-The non-Swift helper tools are listed in [`Brewfile`](Brewfile). The checked-in
-XcodeGen spec requires XcodeGen 2.46 or newer.
-
-## Repository layout
-
-```text
-Package.swift
-Sources/SwiftDiffs/             Package target and future implementation boundaries
-Tests/SwiftDiffsTests/          Package tests and semantic fixture location
-Tests/SwiftDiffsUIKitTests/     iOS host-test location
-Tests/SwiftDiffsAppKitTests/    macOS host-test location
-Examples/SwiftDiffsExample/     XcodeGen spec and blank iOS/macOS hosts
-Benchmarks/Fixtures/             Canonical performance fixture location
-Scripts/                         Regeneration and setup validation helpers
+struct ContentView: View {
+  var body: some View {
+    DiffView(
+      .files(
+        old: DiffFile(path: "Example.swift", contents: "let value = 1\n"),
+        new: DiffFile(path: "Example.swift", contents: "let value = 2\n")
+      ),
+      configuration: DiffConfiguration(
+        layout: .automatic,
+        appearance: .system,
+        context: .collapsible()
+      )
+    )
+  }
+}
 ```
 
-## Local checks
+Use `DiffDocument.prepare(from:)` when loading needs explicit progress or error
+handling, or when one prepared document is reused by multiple views:
+
+```swift
+let document = try await DiffDocument.prepare(
+  from: .unifiedPatch(patchText)
+)
+let view = DiffView(document: document, configuration: .init(layout: .unified))
+```
+
+`DiffLayout.automatic` uses side-by-side rendering on macOS. Long source lines
+scroll horizontally; soft wrapping is intentionally outside the first-release scope.
+The default context policy folds sufficiently long unchanged runs. Fold rows
+can be activated with pointer or keyboard input and expose an accessibility
+custom action.
+
+Copying uses the native text selection but filters file headers, hunk labels,
+gutters, diff markers, placeholders, and fold labels from the source written to
+the platform pasteboard. When complete old/new source is available, the native
+context menu also offers complete-file copy actions. Fold rows expose native
+accessibility actions on macOS. The package is read-only
+and does not make network requests, persist input, execute source text, or
+depend on third-party runtime packages.
+
+Supported built-in language cases are Swift, Objective-C, C, C++, JavaScript,
+TypeScript, JSON, YAML, XML, Markdown, Python, shell, and plain text.
+Detection prefers an explicit language, then file extension, shebang, and
+conservative content signatures. Unknown or malformed syntax falls back to
+plain text without rejecting the diff.
+
+## Repository contract
+
+- [`GOAL.md`](GOAL.md) is the product authority.
+- [`SPEC.md`](SPEC.md) is the implementation authority.
+- [`VALIDATION.md`](VALIDATION.md) is the validation contract.
+- [`VALIDATION_REPORT.md`](VALIDATION_REPORT.md) records the current milestone evidence and blockers.
+- [`PERFORMANCE.md`](PERFORMANCE.md) records the required prototype evidence.
+
+The package target has no third-party dependencies. Preparation, diffing,
+folding, render-document construction, and tokenization use `Sendable`
+Foundation value types away from the view body; AppKit, SwiftUI, colors,
+fonts, and text storage stay at the renderer boundary.
+Source rows expose their change role, available line numbers, and text to
+assistive technologies; placeholders are omitted and file/hunk rows are
+headings. The renderer records the required preparation, layout, tokenization,
+text-storage, and fold intervals with native signposts for the prototype
+performance suite. The package contains no iOS target or UIKit code.
+
+## Checks
 
 From the repository root:
 
 ```bash
-./Scripts/generate-xcode-project.sh
+swift test --parallel \
+  -Xswiftc -strict-concurrency=complete \
+  -Xswiftc -warnings-as-errors
+swift build -c release \
+  -Xswiftc -strict-concurrency=complete \
+  -Xswiftc -warnings-as-errors
 ./Scripts/check-setup.sh
 ```
 
-The checks are deliberately setup-only. They verify manifest resolution,
-strict-concurrency package compilation, source formatting/lint configuration,
-the generated example project, and the native-only source boundary. They do
-not pretend to validate parser, renderer, accessibility, or performance
-behavior that does not exist yet.
+The example project is generated from
+[`Examples/SwiftDiffsExample/project.yml`](Examples/SwiftDiffsExample/project.yml).
+The host-unit tests cover native text storage, semantic row ranges, split
+placeholders, and actual pasteboard output. The checked-in logic fixtures cover
+patch metadata, quoted paths, `/dev/null`, binary degradation, malformed
+patches, Unicode, final-newline markers, and deterministic old/new oracles.
 
-XcodeGen and SwiftLint are developer tools rather than Swift package
-dependencies. Install them through the team's normal macOS toolchain process;
-for example, `brew bundle --file Brewfile`. The package itself remains offline
-and dependency-free.
-
-## Implementation boundary
-
-The first implementation step is the disposable, testable TextKit 2 rendering
-prototype required by `SPEC.md` section 16. Do not add public diff API,
-parsers, tokenizers, renderers, or product UI to this setup change. Once that
-prototype has measured the compatibility and performance envelope, update the
-package floors, README, `PERFORMANCE.md`, fixtures, and validation commands as
-one reviewed change.
+The complete release runbook also requires macOS UI journeys, visual and
+assistive-technology review, sanitizer runs, executable dependency inspection,
+macOS 26 validation, the current macOS 27 compatibility pass, and a checked-in
+physical-Mac performance baseline. Those claims are reported separately and are
+not inferred from a passing build.
