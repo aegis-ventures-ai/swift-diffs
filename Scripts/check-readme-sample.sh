@@ -20,10 +20,15 @@ awk '
 test -s "$sample_path"
 
 bin_path="$(swift build --show-bin-path)"
+module_path="$bin_path"
+if [[ ! -e "$module_path/SwiftDiffs.swiftmodule" ]]; then
+  module_path="$bin_path/Modules"
+fi
+test -e "$module_path/SwiftDiffs.swiftmodule"
 swiftc \
   -typecheck \
   -module-name SwiftDiffsREADMEQuickStart \
-  -I "$bin_path" \
+  -I "$module_path" \
   "$sample_path"
 
 echo "README quick-start sample compiled: $sample_path"
