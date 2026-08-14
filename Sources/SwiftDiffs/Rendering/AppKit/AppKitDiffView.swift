@@ -116,6 +116,7 @@
       setAccessibilityElement(true)
       setAccessibilityEnabled(true)
       setAccessibilityRole(role)
+      setAccessibilityParent(parent)
       setAccessibilityFrameInParentSpace(frame)
       setAccessibilityLabel(label)
       if let value {
@@ -124,7 +125,6 @@
       if let identifier {
         setAccessibilityIdentifier(identifier)
       }
-      setAccessibilityParent(parent)
     }
   }
 
@@ -335,6 +335,8 @@
         copyActions: copyActions
       )
       super.init(frame: .zero)
+      unifiedView.setAccessibilityPresentationEnabled(false)
+      splitView.setAccessibilityPresentationEnabled(false)
       configure()
     }
 
@@ -342,6 +344,8 @@
       unifiedView = AppKitScrollView(pane: .new)
       splitView = AppKitSplitContainerView(onFoldToggle: { _, _ in })
       super.init(coder: coder)
+      unifiedView.setAccessibilityPresentationEnabled(false)
+      splitView.setAccessibilityPresentationEnabled(false)
       configure()
     }
 
@@ -387,6 +391,8 @@
       activeSideBySide = sideBySide
       unifiedView.isHidden = sideBySide
       splitView.isHidden = !sideBySide
+      unifiedView.setAccessibilityPresentationEnabled(!sideBySide)
+      splitView.setAccessibilityPresentationEnabled(sideBySide)
       needsLayout = true
     }
 
@@ -444,6 +450,11 @@
 
     func update(copyActions: AppKitCopyActions) {
       diffTextView.update(copyActions: copyActions)
+    }
+
+    func setAccessibilityPresentationEnabled(_ enabled: Bool) {
+      setAccessibilityEnabled(enabled)
+      diffTextView.setAccessibilityPresentationEnabled(enabled)
     }
 
     private func configure() {
@@ -574,6 +585,7 @@
     private let sideBySide: Bool
     private let onFoldToggle: ((String, FoldAction) -> Void)?
     private let allowsFoldActions: Bool
+    private var accessibilityPresentationEnabled = true
     private var copyActions: AppKitCopyActions
     private(set) var renderDocument = RenderDocument(text: "", rows: [])
     private(set) var language: DiffLanguage = .plainText
@@ -1064,8 +1076,13 @@
     }
 
     private func rebuildAccessibilityChildren() {
+      guard accessibilityPresentationEnabled else {
+        accessibilityRowElements.removeAll(keepingCapacity: true)
+        setAccessibilityChildren([])
+        return
+      }
       accessibilityRowElements = renderDocument.rows.enumerated().compactMap { (index, row) -> NSAccessibilityElement? in
-        guard row.kind != .placeholder else { return nil }
+        guard row.kind != .placeholder, allowsFoldActions || row.kind != .fold else { return nil }
         let frame = accessibilityFrame(for: index)
         let label = accessibilityLabel(for: row)
         if row.kind == .fold, allowsFoldActions {
@@ -1104,6 +1121,12 @@
       setAccessibilityChildren(accessibilityRowElements)
     }
 
+    func setAccessibilityPresentationEnabled(_ enabled: Bool) {
+      accessibilityPresentationEnabled = enabled
+      setAccessibilityEnabled(enabled)
+      rebuildAccessibilityChildren()
+    }
+
     private func foldActions(for row: RenderRow) -> [(name: String, action: FoldAction)] {
       switch row.foldPresentation {
       case let .collapsed(hiddenCount):
@@ -1127,15 +1150,16 @@
     }
 
     private func rebuildAccessibilityFrames() {
-      guard accessibilityRowElements.count
-        == renderDocument.rows.filter({ $0.kind != .placeholder }).count
+      guard accessibilityRowElements.count == renderDocument.rows.filter({ row in
+        row.kind != .placeholder && (allowsFoldActions || row.kind != .fold)
+      }).count
       else {
         rebuildAccessibilityChildren()
         return
       }
       var elementIndex = 0
       for (rowIndex, row) in renderDocument.rows.enumerated()
-      where row.kind != .placeholder {
+      where row.kind != .placeholder && (allowsFoldActions || row.kind != .fold) {
         accessibilityRowElements[elementIndex].setAccessibilityFrameInParentSpace(
           accessibilityFrame(for: rowIndex)
         )
@@ -1144,10 +1168,19 @@
     }
 
     private func accessibilityFrame(for rowIndex: Int) -> NSRect {
-      NSRect(
+      let visibleRowIndex = renderDocument.rows.prefix(rowIndex).reduce(into: 0) { count, row in
+        if row.kind != .placeholder {
+          count += 1
+        }
+      }
+      let visualY = textContainerInset.height + CGFloat(visibleRowIndex) * lineHeight
+        - (enclosingScrollView?.contentView.bounds.origin.y ?? 0)
+      // Accessibility parent coordinates use the unflipped AppKit orientation,
+      // even though this text view draws in a flipped coordinate system.
+      let y = bounds.maxY - visualY - lineHeight
+      return NSRect(
         x: 0,
-        y: textContainerInset.height + CGFloat(rowIndex) * lineHeight
-          - (enclosingScrollView?.contentView.bounds.origin.y ?? 0),
+        y: y,
         width: bounds.width,
         height: lineHeight
       )
@@ -1487,6 +1520,12 @@
     func update(copyActions: AppKitCopyActions) {
       oldScrollView.update(copyActions: copyActions)
       newScrollView.update(copyActions: copyActions)
+    }
+
+    func setAccessibilityPresentationEnabled(_ enabled: Bool) {
+      setAccessibilityEnabled(enabled)
+      oldScrollView.setAccessibilityPresentationEnabled(enabled)
+      newScrollView.setAccessibilityPresentationEnabled(enabled)
     }
 
     override func layout() {
