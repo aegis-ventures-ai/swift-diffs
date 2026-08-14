@@ -9,7 +9,13 @@ artifact_dir="$(mktemp -d /tmp/swift-diffs-setup.XXXXXX)"
 
 cd "$root_dir"
 
-for required_path in GOAL.md SPEC.md VALIDATION.md Package.swift README.md PERFORMANCE.md; do
+for required_path in \
+  docs/GOAL.md \
+  docs/SPEC.md \
+  docs/VALIDATION.md \
+  docs/PERFORMANCE.md \
+  Package.swift \
+  README.md; do
   test -f "$required_path"
 done
 

@@ -10,8 +10,13 @@ sample_path="$artifact_dir/quick-start.swift"
 mkdir -p "$artifact_dir"
 cd "$root_dir"
 
-awk '/^```swift$/ && !started { started=1; next } started && /^```$/ { exit } started { print }' \
-  README.md > "$sample_path"
+awk '
+  /^## Quick start$/ { in_quick_start=1; next }
+  in_quick_start && /^## / { exit }
+  in_quick_start && /^```swift$/ && !started { started=1; next }
+  started && /^```$/ { exit }
+  started { print }
+' README.md > "$sample_path"
 test -s "$sample_path"
 
 bin_path="$(swift build --show-bin-path)"

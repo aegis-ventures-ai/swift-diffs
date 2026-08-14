@@ -3,7 +3,11 @@ name: Swift package
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   package:
@@ -15,3 +19,5 @@ jobs:
           swift package dump-package > /tmp/swift-diffs-package.json
           swift test --parallel -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors
           swift build -c release -Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors
+          ./Scripts/check-readme-sample.sh /tmp/swift-diffs-readme
+          ./Scripts/check-native-only.sh
